@@ -145,11 +145,13 @@ NEVER = {
     "cauterisation": "cauterisation", "cauterization": "cauterisation", "kayy": "cauterisation",
     # Surma (kohl) is often lead sulphide, as the US FDA warns.
     "surma": "lead", "kohl": "lead", "سرمہ": "lead", "مردار سنگ": "lead", "مردارسنگ": "lead",
+    "سیسہ": "lead", "سیسے": "lead",
     "کشتہ": "kushta", "کشتہ جات": "kushta",
     "پارہ": "mercury", "سیماب": "mercury", "شنگرف": "mercury", "رسکپور": "mercury",
     "سنکھیا": "arsenic", "سم الفار": "arsenic", "ہڑتال": "arsenic",
-    "افیون": "opium", "خشخاش": "opium",
+    "افیون": "opium", "خشخاش": "opium", "الخشخاش": "opium", "کوکنار": "opium",
     "کچلہ": "nux vomica", "ازاراقی": "nux vomica", "اذاراقی": "nux vomica",
+    "اذراقی": "nux vomica",
     "بچھناگ": "aconite", "فصد": "bloodletting",
 }
 IRON = {"iron", "fawlad", "faulad", "khabs al hadid", "فولاد", "خبث الحدید"}

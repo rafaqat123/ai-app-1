@@ -158,7 +158,7 @@ def test_rules_apply_to_remedies_in_the_books(changes, rule):
 
 @pytest.mark.parametrize("name", [
     "Kushta-i Faulad", "Shangarf", "Ma'jūn-i Azārāqī", "Afyūn", "Fasd", "Opium poppy rinse",
-    "کشتہ فولاد", "افیون", "سُرمہ", "سنكهيا",
+    "کشتہ فولاد", "افیون", "گولی سیسہ", "معجون اذراقی", "کوکنار", "سُرمہ", "سنكهيا",
 ])
 def test_excluded_even_if_in_the_books(name):
     entry = BookRemedy(name=name, ingredients=(), **SAFE)

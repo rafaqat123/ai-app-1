@@ -12,9 +12,11 @@ import sys
 import time
 from pathlib import Path
 
+from app.answer import answer_case
 from app.config import get_settings
-from app.llm import LLMError, analyse_case, get_provider
-from app.rules import check_prescription, find_urgent_signs, mentions, unanswered_questions
+from app.llm import LLMError, get_provider
+from app.main import get_library
+from app.rules import find_urgent_signs, mentions, unanswered_questions
 from app.schemas import CaseInput
 
 CASES = json.loads((Path(__file__).parent / "cases.json").read_text(encoding="utf-8"))
@@ -32,11 +34,11 @@ def compare(item: dict, settings, provider) -> list[str]:
         asked = expected.get("question", "?") in " ".join(questions)
         return [] if asked else [f"questions were {questions}"]
 
-    result, checks = check_prescription(
-        case, analyse_case(case, provider, settings.llm_timeout_seconds)
-    )
+    result, checks = answer_case(case, provider, settings, get_library())
     names = " ; ".join(f"{d.unani_term} ; {d.modern_equivalent}" for d in result.diagnoses)
     print(f"     diagnoses: {names or 'none'}")
+    print(f"     book:      {list(dict.fromkeys(p.english for p in checks.passages)) or 'nothing'}")
+    print(f"     cited:     {[d.sources for d in result.diagnoses]}")
     print(f"     blocked:   {[f'{b.name}: ' + ' '.join(b.reasons) for b in checks.blocked]}")
     problems = []
     if "diagnosis" in expected and not mentions(names, expected["diagnosis"]):

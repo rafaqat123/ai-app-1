@@ -22,6 +22,13 @@ class Settings(BaseSettings):
     # "none" skips the long hidden thinking step, which is very slow without a graphics card.
     ollama_reasoning_effort: Literal["none", "low", "medium", "high"] = "none"
 
+    # Book search. The embedding model always runs locally.
+    books_folder: str = "books"
+    embedding_model: str = "bge-m3"
+    search_min_score: float = 0.52  # set with: python -m evals.search
+    # Free cloud services may keep what they receive, so book text stays here by default.
+    send_book_text_to_cloud: bool = False
+
     # Local models can take minutes on a computer without a graphics card.
     llm_timeout_seconds: float = 600
     database_url: str = "sqlite:///./unani.db"

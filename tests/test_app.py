@@ -8,7 +8,8 @@ from fastapi.testclient import TestClient
 from app.config import Settings, get_settings
 from app.db import CaseStore
 from app.llm import DEMO_RESULT, get_provider
-from app.main import app, get_store
+from app.library import Library
+from app.main import app, get_library, get_store
 
 CASE = {
     "age_years": 34, "sex": "female", "weight_kg": 62, "pregnancy": "no",
@@ -54,6 +55,8 @@ def make_client(tmp_path):
         store = CaseStore(f"sqlite:///{tmp_path}/test.db")
         app.dependency_overrides[get_settings] = lambda: Settings(_env_file=None, **settings)
         app.dependency_overrides[get_store] = lambda: store
+        no_books = Library(tmp_path / "none", "", "", 0.5)
+        app.dependency_overrides[get_library] = lambda: no_books
         return TestClient(app)
 
     yield make
@@ -139,7 +142,7 @@ def test_real_patients_are_refused(make_client):
 def test_result_schema_is_strict():
     from app.schemas import CaseResult
 
-    schema = CaseResult.model_json_schema()
+    schema = CaseResult.model_json_schema(mode="serialization")
     for part in [schema, *schema["$defs"].values()]:
         assert part["additionalProperties"] is False
         assert set(part["required"]) == set(part["properties"])

@@ -85,8 +85,9 @@ class CaseRequest(BaseModel):
 
 
 class StrictModel(BaseModel):
-    # Strict structured output needs every field required and no extra ones.
-    model_config = ConfigDict(extra="forbid")
+    # Strict structured output needs every field required and no extra ones. A default
+    # is only for cases saved before the field existed.
+    model_config = ConfigDict(extra="forbid", json_schema_serialization_defaults_required=True)
 
 
 class Diagnosis(StrictModel):
@@ -95,6 +96,7 @@ class Diagnosis(StrictModel):
     likelihood: Literal["high", "medium", "low"]
     findings_for: list[str]
     findings_against: list[str]
+    sources: list[int] = []  # numbers of the book passages that support it
 
 
 class Remedy(StrictModel):
@@ -124,12 +126,26 @@ class BlockedRemedy(BaseModel):
     reasons: list[str]
 
 
+class BookPassage(BaseModel):
+    book: str
+    folder: str
+    chapter: str
+    english: str
+    section: str
+    pages: list[int]
+    text: str
+    checked: bool  # an Urdu reader compared the text with the page
+    hard_to_read: bool
+    risky: list[str]
+
+
 class Checks(BaseModel):
     """What the fixed rules found. The LLM cannot change this part."""
 
     urgent: list[UrgentFinding] = []
     blocked: list[BlockedRemedy] = []
     notes: list[str] = []
+    passages: list[BookPassage] = []  # source 1 is the first one
 
 
 class SavedCase(BaseModel):

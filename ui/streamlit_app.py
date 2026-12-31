@@ -43,7 +43,47 @@ def bullets(title: str, items: list[str]):
             st.markdown(f"- {item}")
 
 
-def show_result(saved: dict):
+@st.cache_data(show_spinner=False)
+def page_picture(folder: str, page: int) -> bytes | None:
+    try:
+        response = httpx.get(f"{API}/books/{folder}/pages/{page}", timeout=30)
+    except httpx.HTTPError:
+        return None
+    return response.content if response.is_success else None
+
+
+def where(passage: dict) -> str:
+    pages = " and ".join(str(page) for page in passage["pages"])
+    return f"{passage['book']}, page {pages}"
+
+
+def show_passages(passages: list[dict], key: str, numbered: bool = False):
+    """Book text with the page beside it, because the typed text may contain mistakes."""
+    if any(not p["checked"] for p in passages):
+        st.warning(
+            "This text was typed from a scan and no Urdu reader has checked it. "
+            "Do not use a dose from it. Always compare with the page."
+        )
+    for number, p in enumerate(passages, 1):
+        label = f"{number}. " if numbered else ""
+        with st.expander(f"{label}{p['english']}: {p['section']} ({where(p)})"):
+            if p["risky"]:
+                st.error("Mentions: " + ", ".join(p["risky"]) + ".")
+            if p["hard_to_read"]:
+                st.warning("The scan is blurred here, so mistakes are more likely.")
+            # st.text shows the words as they are and never reads them as formatting.
+            with st.container(key=f"urdu-{key}-{number}"):
+                st.text(p["text"])
+            if st.checkbox("Show the page", key=f"page-{key}-{number}"):
+                for page in p["pages"]:
+                    picture = page_picture(p["folder"], page)
+                    if picture:
+                        st.image(picture, caption=f"{p['book']}, page {page}")
+                    else:
+                        st.write(f"There is no picture of page {page}.")
+
+
+def show_result(saved: dict, key: str):
     result = saved["result"]
     st.subheader(f"Case {saved['id']}")
     st.caption(f"{saved['provider']} · {saved['model']} · {saved['created_at']}")
@@ -64,6 +104,12 @@ def show_result(saved: dict):
             st.caption(f"Likelihood: {item['likelihood']}")
             bullets("Findings for", item["findings_for"])
             bullets("Findings against", item["findings_against"])
+            passages = saved["checks"].get("passages", [])
+            sources = [f"{n} ({where(passages[n - 1])})" for n in item.get("sources", [])]
+            if sources:
+                st.caption("Book passages the LLM cites: " + ", ".join(sources))
+            else:
+                st.caption("The LLM cites no book passage for this.")
 
     st.markdown("#### Suggested remedies")
     for item in result["remedies"]:
@@ -78,9 +124,18 @@ def show_result(saved: dict):
     bullets("Diet", result["diet_advice"])
     bullets("Parhez (things to avoid)", result["things_to_avoid"])
     bullets("Missing information", result["missing_information"])
+    if saved["checks"].get("passages"):
+        st.markdown("#### From your books")
+        show_passages(saved["checks"]["passages"], key, numbered=True)
 
 
 st.set_page_config(page_title="Unani Tibb support", layout="centered")
+# Urdu reads from right to left and needs more space between lines.
+st.html(
+    "<style>[class*='st-key-urdu-'] * {direction: rtl; text-align: right; line-height: 2.1;"
+    " font-family: 'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', 'Segoe UI', sans-serif;"
+    " font-size: 1.05rem}</style>"
+)
 st.title("Unani Tibb clinical support")
 st.error("Test version. Use invented cases only, never a real patient.")
 
@@ -97,7 +152,7 @@ def provider_label(name: str) -> str:
     return f"{name} ({place}, {p['model']})" + ("" if p["ready"] else " - no API key")
 
 
-new_tab, saved_tab = st.tabs(["New case", "Saved cases"])
+new_tab, saved_tab, books_tab = st.tabs(["New case", "Saved cases", "Books"])
 
 with new_tab:
     chosen = st.selectbox(
@@ -156,6 +211,7 @@ with new_tab:
         submitted = st.form_submit_button("Analyse case", type="primary")
 
     if submitted:
+        st.session_state.pop("result", None)
         required = [
             age, sex, weight, pregnancy, allergies, medicines, organs,
             pulse, temperature, systolic, diastolic, complaint, duration,
@@ -183,7 +239,10 @@ with new_tab:
                     json={"case": case, "invented_case": True, "provider": chosen},
                 )
             if saved:
-                show_result(saved)
+                st.session_state["result"] = saved
+    # Kept here, because opening a page picture runs this whole file again.
+    if "result" in st.session_state:
+        show_result(st.session_state["result"], "new")
 
 with saved_tab:
     cases = call("GET", "/cases") or []
@@ -194,6 +253,23 @@ with saved_tab:
             "Case", cases,
             format_func=lambda c: f"{c['id']}: {c['case']['main_complaint']} ({c['provider']})",
         )
-        show_result(picked)
+        show_result(picked, "saved")
         with st.expander("What was entered"):
             st.json(picked["case"])
+
+with books_tab:
+    chapters = call("GET", "/books") or []
+    if not chapters:
+        st.write("No books loaded. See 'Load the books' in the README.")
+    else:
+        question = st.text_input("Search the books, in English or Urdu")
+        if question:
+            found = call("GET", "/books/search", params={"q": question})
+            if found:
+                show_passages(found, "search")
+            elif found is not None:
+                st.write("Nothing in the loaded chapters is close enough.")
+        st.markdown("**Loaded chapters**")
+        for chapter in chapters:
+            first, last = chapter["pages"][0], chapter["pages"][-1]
+            st.markdown(f"- {chapter['english']}: {chapter['book']}, pages {first} to {last}")
