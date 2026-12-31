@@ -131,6 +131,7 @@ class BookPassage(BaseModel):
     folder: str
     chapter: str
     english: str
+    roman: str = ""  # the Unani name in Roman letters
     section: str
     pages: list[int]
     text: str

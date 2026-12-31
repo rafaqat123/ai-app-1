@@ -115,7 +115,7 @@ def test_missing_model_says_how_to_get_it(make_client, fake_llm):
     url, replies, _ = fake_llm
     replies.append((404, ""))
     client = make_client(llm_provider="ollama", ollama_base_url=url)
-    assert "ollama pull gemma4:12b" in post(client).json()["detail"]
+    assert "ollama pull gemma4:e2b" in post(client).json()["detail"]
 
 
 def test_missing_key_is_explained(make_client):

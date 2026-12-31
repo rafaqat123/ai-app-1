@@ -54,7 +54,7 @@ class Chapter:
 def read_chapter(text: str, book: str, folder: str, checked: bool) -> Chapter:
     """Read one chapter file.
 
-    It starts with "title:" and "english:" lines. After that "## " starts a section,
+    It starts with "title:", "english:" and, if known, "roman:" lines. After that "## " starts a section,
     [61] marks where printed page 61 begins, and every other line is one passage.
     """
     info: dict[str, str] = {}
@@ -80,6 +80,7 @@ def read_chapter(text: str, book: str, folder: str, checked: bool) -> Chapter:
             risky |= {ALSO_RISKY[t] for t in mentions(words, ALSO_RISKY)}
             chapter.passages.append(BookPassage(
                 book=book, folder=folder, chapter=chapter.title, english=chapter.english,
+                roman=info.get("roman", ""),
                 section=section, pages=pages, text=words, checked=checked,
                 hard_to_read="scan" in info, risky=sorted(risky),
             ))

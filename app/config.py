@@ -18,7 +18,7 @@ class Settings(BaseSettings):
     groq_api_key: str = ""
     groq_model: str = "openai/gpt-oss-120b"
     ollama_base_url: str = "http://localhost:11434/v1"
-    ollama_model: str = "gemma4:12b"
+    ollama_model: str = "gemma4:e2b"
     # "none" skips the long hidden thinking step, which is very slow without a graphics card.
     ollama_reasoning_effort: Literal["none", "low", "medium", "high"] = "none"
 

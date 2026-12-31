@@ -20,43 +20,38 @@ against a book page, and none is checked yet. The treatment passages are shown f
 The rules are approved for testing with invented cases. A qualified clinician must approve them
 before any real patient.
 
-## Set up (Windows PowerShell)
+## Set up and start on Windows
 
-You need Python 3.11 or newer.
+You need Windows 10 (22H2) or newer, about 12 GB of memory and 15 GB of free disk space.
 
-```powershell
-git clone https://github.com/rafaqat123/ai-app-1.git
-cd ai-app-1
-py -m venv .venv
-.venv\Scripts\python -m pip install -r requirements.txt
-copy .env.example .env
+1. Install [Python](https://www.python.org/downloads) 3.11 or newer and
+   [Ollama](https://ollama.com/download). Open Ollama once.
+2. Get the code: `git clone https://github.com/rafaqat123/ai-app-1.git`, or `git pull` in the
+   `ai-app-1` folder if you already have it.
+3. Leave `haziq-books.zip` in your Downloads folder.
+4. Double-click `setup.bat`. It installs the packages, unpacks the books, downloads two local models
+   (about 6 GB) and makes the local LLM the default. If a download stops, run it again.
+5. Double-click `start.bat`. The app opens in your browser. To stop it, close the two black windows.
+
+After an update, run `setup.bat` again. In `.env` it changes only `LLM_PROVIDER` and `OLLAMA_MODEL`.
+
+On Mac or Linux:
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python setup_local.py
+.venv/bin/python -m uvicorn app.main:app              # first window
+.venv/bin/python -m streamlit run ui/streamlit_app.py # second window
 ```
 
-On Mac or Linux, use `python3 -m venv .venv`, `.venv/bin/python` and `cp`.
-
-## Run
-
-Use two PowerShell windows, both in the `ai-app-1` folder:
-
-```powershell
-.venv\Scripts\python -m uvicorn app.main:app
-```
-
-```powershell
-.venv\Scripts\python -m streamlit run ui/streamlit_app.py
-```
-
-Streamlit opens the app in your browser. It starts in demo mode, which needs no key.
+To look around without any LLM, copy `.env.example` to `.env`. It starts in demo mode.
 
 ## Load the books
 
-Books are private, so they are not in this repository. Unzip the book package into the `ai-app-1`
-folder, so that `books/haziq/book.json` exists. Then install [Ollama](https://ollama.com/download),
-get the search model (about 1.2 GB) and restart the backend:
-
-```powershell
-ollama pull bge-m3
-```
+Books are private, so they are not in this repository. `setup.bat` unpacks `haziq-books.zip` from this
+folder or from Downloads. To do it by hand, unzip it into the `ai-app-1` folder, so that
+`books/haziq/book.json` exists, and run `ollama pull bge-m3` for the search model.
 
 The **Books** tab searches in English or Urdu. A case shows the chapters that match it, each with the
 page number and a picture of the page.
@@ -80,11 +75,16 @@ case on the form.
 | `demo` | A fixed sample answer | Nothing |
 | `gemini` | Google's free cloud API | `GEMINI_API_KEY` from [Google AI Studio](https://aistudio.google.com/apikey) |
 | `groq` | Groq's free cloud API | `GROQ_API_KEY` from the [Groq console](https://console.groq.com/keys) |
-| `ollama` | An LLM on your own computer | [Ollama](https://ollama.com/download), then `ollama pull gemma4:12b` |
+| `ollama` | An LLM on your own computer | [Ollama](https://ollama.com/download), then `ollama pull gemma4:e2b` |
 
-`gemma4:12b` is about an 8 GB download and wants about 16 GB of memory. On a smaller computer, try
-`ollama pull qwen3.5:4b` and set `OLLAMA_MODEL=qwen3.5:4b`. Without a graphics card, expect a few
-minutes for each case.
+Set `OLLAMA_MODEL` in `.env` to change the local model. None needs a graphics card, but all are slow
+without one.
+
+| Model | Download | Memory in the computer | Notes |
+| --- | --- | --- | --- |
+| `qwen3.5:2b` | 2.7 GB | About 8 GB | Fastest, invents more Unani terms |
+| `gemma4:e2b` | 4.6 GB | About 12 GB | The default |
+| `gemma4:12b` | 8 GB | About 16 GB | Not yet tested on the cases |
 
 The cloud terms do not allow or advise clinical use, and Google may use free-tier text to improve
 its products. Never send real patient details.
@@ -93,6 +93,7 @@ its products. Never send real patient details.
 
 | File | Purpose |
 | --- | --- |
+| `setup_local.py` | Books, local models and `.env`, run by `setup.bat` |
 | `app/config.py` | Settings, including the cloud or local switch |
 | `app/schemas.py` | The fields of a case and of a result |
 | `app/llm.py` | The prompt and the one function that calls every LLM |
