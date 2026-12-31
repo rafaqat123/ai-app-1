@@ -13,7 +13,7 @@ from app.main import app, get_store
 CASE = {
     "age_years": 34, "sex": "female", "weight_kg": 62, "pregnancy": "no",
     "pulse_bpm": 78, "temperature_c": 36.9, "systolic": 118, "diastolic": 76,
-    "main_complaint": "Itchy red eyes", "duration": "3 days",
+    "main_complaint": "Itchy red eyes", "duration": "3 days", "danger_signs": [],
     "allergies": "none", "current_medicines": "none", "kidney_or_liver_disease": "none",
 }
 GOOD = DEMO_RESULT.model_dump_json()

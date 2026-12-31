@@ -1,11 +1,25 @@
 # Unani Tibb clinical support (test version)
 
 A practitioner enters a case and gets possible diagnoses and remedy suggestions from an LLM.
-This is Phase 1: one LLM call, a structured result and a saved case.
+It makes one LLM call, applies fixed safety rules and saves the result.
 
 **Use invented cases only.** Nothing here has been medically checked. The answers come from the
 LLM's general knowledge, not from your books, so it can invent diagnoses and remedies that do not
 exist. Doses are left out on purpose.
+
+## Safety rules
+
+Fixed code, not the LLM, applies these rules:
+
+1. **Before the LLM:** 12 urgent signs. If one applies, the LLM is not called and the app advises
+   referral.
+2. **After the LLM:** 9 prescription rules. Each blocked remedy is listed with the reason.
+
+**The prescription is always empty for now.** Rule P2 blocks any remedy that is not in the books, and
+no book is loaded yet.
+
+The rules are approved for testing with invented cases. A qualified clinician must approve them
+before any real patient.
 
 ## Set up (Windows PowerShell)
 
@@ -61,9 +75,12 @@ its products. Never send real patient details.
 | `app/config.py` | Settings, including the cloud or local switch |
 | `app/schemas.py` | The fields of a case and of a result |
 | `app/llm.py` | The prompt and the one function that calls every LLM |
+| `app/signs.py` | The danger signs on the form |
+| `app/rules.py` | The safety rules |
 | `app/db.py` | Saving and reading cases (SQLite for now) |
 | `app/main.py` | The backend addresses |
 | `ui/streamlit_app.py` | The screens |
+| `evals/cases.json` | The 20 approved test cases |
 
 ## Test
 
@@ -72,6 +89,12 @@ its products. Never send real patient details.
 ```
 
 The tests use a stand-in LLM server, so they need no key and no internet.
+
+To run the 20 approved cases through the real LLM set in `.env`:
+
+```powershell
+.venv\Scripts\python -m evals.run
+```
 
 ## Keep out of this repository
 

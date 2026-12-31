@@ -5,6 +5,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.config import ProviderName
+from app.signs import SIGNS, unticked_signs
 
 
 class Nabz(BaseModel):
@@ -26,7 +27,9 @@ class CaseInput(BaseModel):
     age_years: float = Field(ge=0, le=120)
     sex: Literal["female", "male"]
     weight_kg: float = Field(gt=0, le=400)
-    pregnancy: Literal["no", "pregnant", "breastfeeding", "unknown", "not applicable"]
+    pregnancy: Literal[
+        "no", "pregnant", "recently gave birth", "breastfeeding", "unknown", "not applicable"
+    ]
 
     pulse_bpm: int = Field(ge=20, le=300)
     temperature_c: float = Field(ge=25, le=45)
@@ -36,6 +39,9 @@ class CaseInput(BaseModel):
     main_complaint: str = Field(min_length=3, max_length=500)
     duration: str = Field(min_length=1, max_length=100)
     other_symptoms: str = Field(default="", max_length=3000)
+
+    # Required, so that an empty list means someone asked and found nothing.
+    danger_signs: list[str]
 
     # Required, so that "none" is an answer someone gave and not a gap.
     allergies: str = Field(min_length=1, max_length=500)
@@ -51,6 +57,20 @@ class CaseInput(BaseModel):
     def check_blood_pressure(self):
         if self.diastolic >= self.systolic:
             raise ValueError("The lower BP number must be below the upper one.")
+        return self
+
+    @model_validator(mode="after")
+    def check_danger_signs(self):
+        unknown = [sign for sign in self.danger_signs if sign not in SIGNS]
+        if unknown:
+            raise ValueError(f"Unknown danger signs: {', '.join(unknown)}")
+        text = f"{self.main_complaint}. {self.other_symptoms}"
+        found = unticked_signs(text, self.danger_signs)
+        if found:
+            raise ValueError(
+                f"The notes mention: {', '.join(found)}. Tick the matching danger sign, "
+                f"or write that it is absent, for example 'no {found[0]}'."
+            )
         return self
 
 
@@ -93,10 +113,30 @@ class CaseResult(StrictModel):
     missing_information: list[str]
 
 
+class UrgentFinding(BaseModel):
+    rule: str
+    reason: str
+    action: str
+
+
+class BlockedRemedy(BaseModel):
+    name: str
+    reasons: list[str]
+
+
+class Checks(BaseModel):
+    """What the fixed rules found. The LLM cannot change this part."""
+
+    urgent: list[UrgentFinding] = []
+    blocked: list[BlockedRemedy] = []
+    notes: list[str] = []
+
+
 class SavedCase(BaseModel):
     id: int
     created_at: str
     provider: ProviderName
     model: str
-    case: CaseInput
+    case: dict  # as entered; older cases may lack newer fields
     result: CaseResult
+    checks: Checks

@@ -47,8 +47,15 @@ def show_result(saved: dict):
     result = saved["result"]
     st.subheader(f"Case {saved['id']}")
     st.caption(f"{saved['provider']} · {saved['model']} · {saved['created_at']}")
+    show = st.error if saved["checks"]["urgent"] else st.warning
     for warning in result["warnings"]:
-        st.warning(warning)
+        show(warning)
+
+    if saved["checks"]["urgent"]:
+        st.write("The LLM was not asked, because a fixed safety rule applies.")
+        return
+    for note in saved["checks"]["notes"]:
+        st.warning(note)
 
     st.markdown("#### Possible diagnoses")
     for item in result["diagnoses"]:
@@ -59,11 +66,15 @@ def show_result(saved: dict):
             bullets("Findings against", item["findings_against"])
 
     st.markdown("#### Suggested remedies")
-    st.info("Not checked against any book. The LLM can invent remedies that do not exist. Doses are left out on purpose.")
     for item in result["remedies"]:
         st.markdown(f"- **{item['name']}** ({item['kind']}): {item['reason']}")
     if not result["remedies"]:
-        st.write("None suggested.")
+        st.write("Prescription empty.")
+    if saved["checks"]["blocked"]:
+        with st.expander(f"Blocked by the safety rules ({len(saved['checks']['blocked'])})"):
+            st.caption("Do not use these. The LLM can invent remedies that do not exist.")
+            for item in saved["checks"]["blocked"]:
+                st.markdown(f"- **{item['name']}**: {' '.join(item['reasons'])}")
     bullets("Diet", result["diet_advice"])
     bullets("Parhez (things to avoid)", result["things_to_avoid"])
     bullets("Missing information", result["missing_information"])
@@ -76,6 +87,7 @@ st.error("Test version. Use invented cases only, never a real patient.")
 info = call("GET", "/providers")
 if info is None:
     st.stop()
+danger_signs = call("GET", "/danger-signs") or {}
 providers = {p["name"]: p for p in info["providers"]}
 
 
@@ -100,7 +112,11 @@ with new_tab:
         weight = c.number_input("Weight (kg)", 0.5, 400.0, value=None, step=1.0)
         pregnancy = d.selectbox(
             "Pregnancy",
-            ["no", "pregnant", "breastfeeding", "unknown", "not applicable"], index=None,
+            [
+                "no", "pregnant", "recently gave birth", "breastfeeding", "unknown",
+                "not applicable",
+            ],
+            index=None,
         )
         allergies = st.text_input("Allergies (write none if none)")
         medicines = st.text_input("Current medicines (write none if none)")
@@ -117,6 +133,12 @@ with new_tab:
         complaint = st.text_input("Main complaint")
         duration = st.text_input("How long")
         others = st.text_area("Other symptoms and history")
+
+        st.markdown("#### Danger signs")
+        signs = st.multiselect(
+            "Select every sign that is present", list(danger_signs), format_func=danger_signs.get
+        )
+        asked = st.checkbox("I checked for every sign in this list")
 
         with st.expander("Nabz and Unani assessment (optional)"):
             columns = st.columns(3)
@@ -140,6 +162,8 @@ with new_tab:
         ]
         if any(value is None or value == "" for value in required):
             st.error("Fill in every field outside the optional section.")
+        elif not asked:
+            st.error("Check for the danger signs, then tick the box below the list.")
         elif not invented:
             st.error("Confirm that this is an invented case.")
         else:
@@ -148,6 +172,7 @@ with new_tab:
                 "pulse_bpm": pulse, "temperature_c": temperature,
                 "systolic": systolic, "diastolic": diastolic,
                 "main_complaint": complaint, "duration": duration, "other_symptoms": others,
+                "danger_signs": signs,
                 "allergies": allergies, "current_medicines": medicines,
                 "kidney_or_liver_disease": organs, "nabz": nabz, "mizaj": mizaj,
                 "urine_and_stool": excretion, "sleep_and_diet": habits,
