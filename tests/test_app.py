@@ -80,6 +80,7 @@ def test_setting_and_request_both_switch_the_provider(make_client, fake_llm):
     assert post(client).json()["provider"] == "ollama"
     assert requests[0]["model"] == "local-model"
     assert requests[0]["response_format"]["json_schema"]["strict"] is True
+    assert requests[0]["reasoning_effort"] == "none"
     assert post(client, provider="demo").json()["provider"] == "demo"
     assert len(requests) == 1
 

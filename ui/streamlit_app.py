@@ -59,7 +59,7 @@ def show_result(saved: dict):
             bullets("Findings against", item["findings_against"])
 
     st.markdown("#### Suggested remedies")
-    st.info("From the LLM's general knowledge, not from your books. Doses are left out on purpose.")
+    st.info("Not checked against any book. The LLM can invent remedies that do not exist. Doses are left out on purpose.")
     for item in result["remedies"]:
         st.markdown(f"- **{item['name']}** ({item['kind']}): {item['reason']}")
     if not result["remedies"]:

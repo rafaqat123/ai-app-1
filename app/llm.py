@@ -37,6 +37,7 @@ class Provider:
     base_url: str
     api_key: str
     is_local: bool
+    reasoning_effort: str | None = None
 
     @property
     def ready(self) -> bool:
@@ -53,7 +54,10 @@ def get_provider(settings: Settings, name: ProviderName | None = None) -> Provid
         return Provider(name, settings.groq_model, url, settings.groq_api_key, False)
     if name == "ollama":
         # Ollama ignores the key, but the client refuses an empty one.
-        return Provider(name, settings.ollama_model, settings.ollama_base_url, "ollama", True)
+        return Provider(
+            name, settings.ollama_model, settings.ollama_base_url, "ollama", True,
+            settings.ollama_reasoning_effort,
+        )
     return Provider("demo", "sample-answer", "", "demo", True)
 
 
@@ -79,11 +83,13 @@ def analyse_case(case: CaseInput, provider: Provider, timeout: float) -> CaseRes
         },
     }
 
+    extra = {"reasoning_effort": provider.reasoning_effort} if provider.reasoning_effort else {}
+
     # A model can still return a wrong shape, so check it and allow one correction.
     for _ in range(2):
         try:
             reply = client.chat.completions.create(
-                model=provider.model, messages=messages, response_format=response_format
+                model=provider.model, messages=messages, response_format=response_format, **extra
             )
         except APIConnectionError as error:
             hint = " Is Ollama running?" if provider.name == "ollama" else ""

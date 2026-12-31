@@ -4,7 +4,8 @@ A practitioner enters a case and gets possible diagnoses and remedy suggestions 
 This is Phase 1: one LLM call, a structured result and a saved case.
 
 **Use invented cases only.** Nothing here has been medically checked. The answers come from the
-LLM's general knowledge, not from your books, and doses are left out on purpose.
+LLM's general knowledge, not from your books, so it can invent diagnoses and remedies that do not
+exist. Doses are left out on purpose.
 
 ## Set up (Windows PowerShell)
 
@@ -47,7 +48,8 @@ case on the form.
 | `ollama` | An LLM on your own computer | [Ollama](https://ollama.com/download), then `ollama pull gemma4:12b` |
 
 `gemma4:12b` is about an 8 GB download and wants about 16 GB of memory. On a smaller computer, try
-`ollama pull qwen3.5:4b` and set `OLLAMA_MODEL=qwen3.5:4b`.
+`ollama pull qwen3.5:4b` and set `OLLAMA_MODEL=qwen3.5:4b`. Without a graphics card, expect a few
+minutes for each case.
 
 The cloud terms do not allow or advise clinical use, and Google may use free-tier text to improve
 its products. Never send real patient details.
