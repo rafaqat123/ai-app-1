@@ -105,12 +105,15 @@ LIBRARY: list[BookRemedy] = []
 
 # Different names for one ingredient. Add to these as books are loaded.
 SAME_THING = [
-    {"chamomile", "babuna", "baboona", "matricaria"},
-    {"liquorice", "licorice", "glycyrrhiza", "mulethi", "mulaithi", "asl us sus", "aslussoos"},
-    {"fenugreek", "hulba", "methi", "trigonella"},
-    {"flaxseed", "linseed", "katan", "alsi"},
-    {"fennel", "badiyan", "saunf", "foeniculum"},
-    {"mint", "pudina", "mentha"},
+    {"chamomile", "babuna", "baboona", "matricaria", "بابونہ"},
+    {
+        "liquorice", "licorice", "glycyrrhiza", "mulethi", "mulaithi", "asl us sus", "aslussoos",
+        "اصل السوس", "رب السوس", "ملٹھی", "ملہٹی",
+    },
+    {"fenugreek", "hulba", "methi", "trigonella", "میتھی", "حلبہ"},
+    {"flaxseed", "linseed", "katan", "alsi", "السی", "تخم کتان"},
+    {"fennel", "badiyan", "saunf", "foeniculum", "بادیان", "سونف"},
+    {"mint", "pudina", "mentha", "پودینہ"},
 ]
 
 LIQUORICE = SAME_THING[1]
@@ -140,8 +143,16 @@ NEVER = {
     "bloodletting": "bloodletting", "venesection": "bloodletting", "phlebotomy": "bloodletting",
     "fasd": "bloodletting", "wet cupping": "bloodletting", "hijama bil shart": "bloodletting",
     "cauterisation": "cauterisation", "cauterization": "cauterisation", "kayy": "cauterisation",
+    # Surma (kohl) is often lead sulphide, as the US FDA warns.
+    "surma": "lead", "kohl": "lead", "سرمہ": "lead", "مردار سنگ": "lead", "مردارسنگ": "lead",
+    "کشتہ": "kushta", "کشتہ جات": "kushta",
+    "پارہ": "mercury", "سیماب": "mercury", "شنگرف": "mercury", "رسکپور": "mercury",
+    "سنکھیا": "arsenic", "سم الفار": "arsenic", "ہڑتال": "arsenic",
+    "افیون": "opium", "خشخاش": "opium",
+    "کچلہ": "nux vomica", "ازاراقی": "nux vomica", "اذاراقی": "nux vomica",
+    "بچھناگ": "aconite", "فصد": "bloodletting",
 }
-IRON = {"iron", "fawlad", "faulad", "khabs al hadid"}
+IRON = {"iron", "fawlad", "faulad", "khabs al hadid", "فولاد", "خبث الحدید"}
 
 NOTHING = {"none", "no", "nil", "nka", "no known allergies", "none known", "not any"}
 NOT_ASKED = {"unknown", "not known", "not asked", "not recorded", "unsure", "not sure", "na", "n a"}
@@ -154,17 +165,22 @@ DOSE = re.compile(
 )
 
 
+# Arabic and Urdu keyboards type these letters differently.
+ONE_SPELLING = str.maketrans("يىكةۃهھ", "ییکہہہہ")
+
+
 def plain(text: str) -> str:
     """Lower case, no accents, and single spaces between words."""
     text = unicodedata.normalize("NFKD", text)
     text = "".join(c for c in text if not unicodedata.combining(c)).lower()
     text = re.sub(r"[‘’ʿʾ'`]", "", text)
+    text = text.translate(ONE_SPELLING)
     return " ".join(re.findall(r"\w+", text))
 
 
 def mentions(text: str, terms) -> list[str]:
     padded = f" {plain(text)} "
-    return [term for term in terms if f" {term} " in padded]
+    return [term for term in terms if f" {plain(term)} " in padded]
 
 
 def unanswered_questions(case: CaseInput) -> list[str]:

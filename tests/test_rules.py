@@ -158,10 +158,17 @@ def test_rules_apply_to_remedies_in_the_books(changes, rule):
 
 @pytest.mark.parametrize("name", [
     "Kushta-i Faulad", "Shangarf", "Ma'jūn-i Azārāqī", "Afyūn", "Fasd", "Opium poppy rinse",
+    "کشتہ فولاد", "افیون", "سُرمہ", "سنكهيا",
 ])
 def test_excluded_even_if_in_the_books(name):
     entry = BookRemedy(name=name, ingredients=(), **SAFE)
     assert "P9" in reasons_for(name, library=[entry])
+
+
+def test_liquorice_is_known_by_its_urdu_name():
+    case = make_case(current_medicines="warfarin")
+    entry = BookRemedy(name="Joshanda", ingredients=("اصلُ السوس",), **SAFE)
+    assert "P8" in reasons_for("Joshanda", case, library=[entry])
 
 
 def test_the_verb_lead_is_not_the_metal():
