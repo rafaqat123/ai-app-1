@@ -155,7 +155,10 @@ class Library:
 
     def for_case(self, complaint: str, limit: int = 2) -> list[BookPassage]:
         """All passages of the best chapters, so signs, treatment and parhez stay together."""
-        found = self.search(complaint, 10)
+        found = self.search(complaint, 40)
+        close = {p.chapter for score, p in found if score > found[0][0] - 0.03}
+        if len(close) > 2:
+            return []  # "Feels unwell" fits every chapter a little and none well.
         # A second chapter counts only if it fits almost as well as the first.
         titles = [p.chapter for score, p in found if score > found[0][0] - 0.05]
         titles = list(dict.fromkeys(titles))[:limit]

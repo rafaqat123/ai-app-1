@@ -30,7 +30,7 @@ class Settings(BaseSettings):
     send_book_text_to_cloud: bool = False
 
     # Local models can take minutes on a computer without a graphics card.
-    llm_timeout_seconds: float = 600
+    llm_timeout_seconds: float = 1200
     database_url: str = "sqlite:///./unani.db"
 
 

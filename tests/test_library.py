@@ -170,7 +170,7 @@ def test_no_book_match_and_no_search(client, books, make_client):  # noqa: F811
     c = client()
     case = {**CASE, "main_complaint": "Tired"}
     body = {"case": case, "invented_case": True, "provider": "demo"}
-    assert "No loaded chapter" in c.post("/cases", json=body).json()["checks"]["notes"][0]
+    assert "No loaded chapter clearly" in c.post("/cases", json=body).json()["checks"]["notes"][0]
 
     broken = Library(books, "http://127.0.0.1:9/v1", "m", 0.5)
     app.dependency_overrides[get_library] = lambda: broken
@@ -182,3 +182,14 @@ def test_no_book_match_and_no_search(client, books, make_client):  # noqa: F811
 
 def test_settings_default_keeps_books_local():
     assert Settings(_env_file=None).send_book_text_to_cloud is False
+
+
+def test_a_vague_complaint_finds_no_chapter(books, monkeypatch):
+    library = Library(books, "", "m", 0.5)
+    eye, cough = library.passages[0], library.passages[-1]
+    gum = eye.model_copy(update={"chapter": "gum"})
+    found = [(0.60, eye), (0.59, cough), (0.58, gum)]
+    monkeypatch.setattr(library, "search", lambda *_: found)
+    assert library.for_case("unwell") == []
+    found[2] = (0.52, gum)
+    assert {p.english for p in library.for_case("sore eye")} == {"Sore eyes", "Cough"}

@@ -16,7 +16,10 @@ def answer_case(
             ". ".join(filter(None, [case.main_complaint, case.other_symptoms]))
         )
         if not passages:
-            notes.append("No loaded chapter matches this case. The answer is not from a book.")
+            notes.append(
+                "No loaded chapter clearly matches this case, so the answer is not from a book. "
+                "More symptoms may help."
+            )
     except SearchOff as error:
         notes.append(f"{error} The answer is not from a book.")
 

@@ -78,7 +78,8 @@ case on the form.
 | `ollama` | An LLM on your own computer | [Ollama](https://ollama.com/download), then `ollama pull gemma4:e2b` |
 
 Set `OLLAMA_MODEL` in `.env` to change the local model. None needs a graphics card, but all are slow
-without one.
+without one. `gemma4:e2b` took about four minutes for a case on two fast processor cores, so an older
+laptop may need ten or more. The first case is the slowest.
 
 | Model | Download | Memory in the computer | Notes |
 | --- | --- | --- | --- |
